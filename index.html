@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>DexOS Boot</title>
+<style>
+    body {
+        margin: 0;
+        background: black;
+        color: #00ff00;
+        font-family: "Courier New", monospace;
+        overflow: hidden;
+    }
+
+    #screen {
+        padding: 20px;
+        white-space: pre-wrap;
+        font-size: 16px;
+    }
+
+    .center {
+        text-align: center;
+        color: white;
+        font-size: 40px;
+        margin-top: 20%;
+        opacity: 0;
+        animation: fadeIn 2s forwards;
+    }
+
+    @keyframes fadeIn {
+        to { opacity: 1; }
+    }
+
+    .loading-bar {
+        width: 60%;
+        height: 10px;
+        background: #222;
+        margin: 20px auto;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .loading-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #007bff, #00d4ff);
+        transition: width 0.1s linear;
+    }
+
+    #popup {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0,0,0,0.7);
+        display: none;
+        justify-content: center;
+        align-items: center;
+    }
+
+    #popup-box {
+        background: #1a1a1a;
+        padding: 20px 30px;
+        border-radius: 10px;
+        text-align: center;
+        color: white;
+        width: 300px;
+    }
+
+    button {
+        padding: 10px 20px;
+        background: #007bff;
+        border: none;
+        color: white;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    #login {
+        display: none;
+        text-align: center;
+        color: white;
+        margin-top: 20%;
+    }
+
+    #shutdown {
+        display: none;
+        text-align: center;
+        color: red;
+        font-size: 30px;
+        margin-top: 20%;
+    }
+</style>
+</head>
+<body>
+
+<div id="screen"></div>
+
+<div id="popup">
+    <div id="popup-box">
+        <h2>DexOS</h2>
+        <p>Restart required to complete setup.</p>
+        <button onclick="closePopup()">Restart</button>
+    </div>
+</div>
+
+<div id="login">
+    <h1>DexOS Login</h1>
+    <button onclick="shutdown()">Shutdown</button>
+</div>
+
+<div id="shutdown">
+    <h1>Shutting down DexOS...</h1>
+</div>
+
+<script>
+const screen = document.getElementById("screen");
+
+function typeLine(text, delay = 50) {
+    return new Promise(resolve => {
+        let i = 0;
+        let interval = setInterval(() => {
+            screen.textContent += text[i];
+            i++;
+            if (i >= text.length) {
+                clearInterval(interval);
+                screen.textContent += "\n";
+                resolve();
+            }
+        }, delay);
+    });
+}
+
+async function bootSequence() {
+    await typeLine("DexOS BIOS v1.0");
+    await typeLine("Initializing hardware...");
+    await typeLine("Loading kernel modules...");
+    await typeLine("Checking memory... OK");
+    await typeLine("Boot device: WEB-HTML");
+    await typeLine("Starting DexOS...");
+    await new Promise(r => setTimeout(r, 1000));
+
+    // Boot logo
+    screen.innerHTML = "<div class='center'>DexOS</div>";
+    await new Promise(r => setTimeout(r, 2000));
+
+    // Fake kernel panic
+    screen.style.color = "red";
+    await typeLine("KERNEL PANIC: Unexpected boot flag detected.");
+    await typeLine("Attempting auto-recovery...");
+    await new Promise(r => setTimeout(r, 1500));
+
+    // Loading bar
+    screen.style.color = "#00ff00";
+    screen.innerHTML = "<div class='center'>Recovering DexOS...</div>";
+    screen.innerHTML += `
+        <div class='loading-bar'>
+            <div class='loading-fill' id='fill'></div>
+        </div>
+    `;
+
+    let fill = document.getElementById("fill");
+    let progress = 0;
+    let interval = setInterval(() => {
+        progress += 2;
+        fill.style.width = progress + "%";
+        if (progress >= 100) {
+            clearInterval(interval);
+            showPopup();
+        }
+    }, 80);
+}
+
+function showPopup() {
+    document.getElementById("popup").style.display = "flex";
+}
+
+function closePopup() {
+    document.getElementById("popup").style.display = "none";
+    document.getElementById("login").style.display = "block";
+    screen.style.display = "none";
+}
+
+function shutdown() {
+    document.getElementById("login").style.display = "none";
+    document.getElementById("shutdown").style.display = "block";
+
+    setTimeout(() => {
+        alert("Please restart your iPad manually.");
+    }, 2000);
+}
+
+bootSequence();
+</script>
+
+</body>
+</html>
